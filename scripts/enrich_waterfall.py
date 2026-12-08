@@ -60,8 +60,17 @@ async def prospeo_enrich(session, company: dict) -> dict | None:
             if r.status != 200:
                 return None
             data = await r.json()
-            if data.get("email"):
-                return {"email": data["email"], "source": "prospeo", "raw": data}
+            if data.get("error"):
+                return None
+            person_email_obj = (data.get("person") or {}).get("email")
+            v1_email_obj = (data.get("response") or {}).get("email")
+            resolved_email = (
+                (person_email_obj.get("email") if isinstance(person_email_obj, dict) else person_email_obj)
+                or (v1_email_obj.get("email") if isinstance(v1_email_obj, dict) else v1_email_obj)
+                or data.get("email")
+            )
+            if resolved_email and isinstance(resolved_email, str):
+                return {"email": resolved_email, "source": "prospeo", "raw": data}
     except Exception:
         pass
     return None
